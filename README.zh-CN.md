@@ -1,18 +1,38 @@
 # AI 余量 · Mac 桌面与菜单栏
 
-[下载 Apple 芯片版](https://github.com/TomFairMind/ai-quota-mac/releases/download/v0.1.1/AI-Quota-macOS-arm64-preview.zip) · [English](README.md) · [源码构建](README.md#build-from-source) · [长期协作工具](https://github.com/TomFairMind/quota-aware-dispatch)
+[**下载 Apple 芯片版**](https://github.com/TomFairMind/ai-quota-mac/releases/download/v0.1.1/AI-Quota-macOS-arm64-preview.zip) · [首次打开被拦截](#首次打开被拦截) · [源码构建](README.md#build-from-source) · [English](README.md)
 
-一眼查看每周和 5 小时还剩多少。可以单独用一家，也可以四家一起刷新。已经有协作工具的用户还能直接导入读数，不必重复登录。
+在 Mac 菜单栏或桌面查看 ChatGPT（Codex）、Claude Code、Gemini 应用和 Antigravity 的订阅余量与重置倒计时。
+
+各服务提供哪些额度，就显示对应的每周或 5 小时余量。可以只选一家，也可以一键刷新四家的读数。应用可独立使用，也可与 [AI Quota Planner](https://github.com/TomFairMind/quota-aware-dispatch) 交换本地读数。
 
 <img src="docs/preview-zh.png" width="412" alt="浅色和深色桌面卡片，图中读数均为示例">
 
-## 第一次使用
+## 安装到 Mac
 
-1. 在 Apple 芯片 Mac 上解压，将 **AI Quota.app** 拖进「应用程序」后打开。预览版面向 macOS 13 及以上系统，自带运行环境。当前只有本地临时签名，尚未经过 Apple 公证，下载后可能被系统拦截。也可按下文在本机从源码构建。
-2. 点任意圆环或菜单栏仪表图标，打开 **齿轮 → 查看示例**。无需登录即可试用。退出示例后再接入真实服务。
-3. 在齿轮菜单勾选要刷新的服务，点桌面右上角的 **↻**。已检测到的 Codex 和 Antigravity 默认勾选。应用启动时不会自动查额。
+**仅支持 Apple 芯片 · macOS 13 或更高版本 · [v0.1.1 公开预览版](https://github.com/TomFairMind/ai-quota-mac/releases/tag/v0.1.1)**
 
-拖动标题可以移动卡片，点图钉可以隐藏或恢复桌面卡片。界面跟随系统浅色、深色、中英文和本地时区。
+解压下载的 ZIP，将 **AI Quota.app** 拖到「应用程序」，再从那里双击打开。应用自带运行环境。看到菜单栏的仪表图标后，就可以[查看示例](#查看示例)。
+
+### 首次打开被拦截
+
+此预览版只有本地临时签名，尚未经过 Apple 公证。如果系统提示无法验证开发者，或 Apple 无法检查应用是否含有恶意软件，请先确认下载来源可信、文件未经篡改，再按以下步骤操作。
+
+1. 关闭提示，保留「应用程序」中的 **AI Quota**。
+2. 点屏幕左上角的 **苹果菜单 → 系统设置 → 隐私与安全性**，向下滚动到「安全性」。
+3. 找到 **AI Quota**，点「仍要打开」。按系统提示验证身份，再确认打开。
+
+「仍要打开」通常只在尝试打开后约一小时内显示。超时可再次双击应用，然后回到设置。如果是单位管理的 Mac，且没有这个选项，请联系管理员。系统通常会记住对这份应用的选择。
+
+**如果系统提示应用已损坏或将损坏电脑，请停止操作，不要强行打开。** 详见 Apple 的[安全打开应用说明](https://support.apple.com/zh-cn/102445)和[「仍要打开」按钮说明](https://support.apple.com/zh-cn/guide/mac-help/mh40617/mac)。
+
+## 查看示例
+
+1. 点桌面上的任意圆环或菜单栏仪表图标，选择 **齿轮 → 查看示例**。无需登录即可试用。
+2. 选择「退出示例」，再从齿轮菜单的「一键刷新的数据源」中勾选服务。已检测到的 Codex 和 Antigravity 默认勾选。
+3. 点桌面卡片或菜单中的 **↻** 读取最新余量。应用启动时不会自动查额。
+
+拖动标题可以移动卡片，点图钉可以隐藏或恢复桌面卡片。外观和时区跟随系统。Mac 首选语言为中文时，应用显示简体中文，其他情况下显示英文。
 
 **绿环表示周余量，蓝色水位表示 5 小时余量。** 倒计时箭头的颜色对应最先重置的额度。这些百分比来自服务商，不代表精确 token 数。缺失显示「—」，确认用尽才显示 0%。ChatGPT 只有周读数时不画水位。刷新失败保留上次读数和原始时间。橙点表示需要更新，过了重置时刻或满 3 小时就隐藏旧值。将鼠标悬停在圆环上可查看读数时间。
 

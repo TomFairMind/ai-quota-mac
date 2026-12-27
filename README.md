@@ -1,20 +1,40 @@
 # AI Quota for Mac
 
-[Download for Apple Silicon](https://github.com/TomFairMind/ai-quota-mac/releases/download/v0.1.1/AI-Quota-macOS-arm64-preview.zip) · [简体中文](README.zh-CN.md) · [Build from source](#build-from-source) · [Optional collaboration](#optional-collaboration)
+[**Download for Apple Silicon**](https://github.com/TomFairMind/ai-quota-mac/releases/download/v0.1.1/AI-Quota-macOS-arm64-preview.zip) · [First launch help](#if-macos-blocks-the-app) · [Build from source](#build-from-source) · [简体中文](README.zh-CN.md)
 
-See your remaining weekly and five-hour allowances on the desktop or in the menu bar. One click refreshes the services you choose. You can use a single service, all four, or a local file from [AI Quota Planner](https://github.com/TomFairMind/quota-aware-dispatch). No agent suite or background service is required.
+Check remaining subscription quotas and reset times for ChatGPT (Codex), Claude Code, Gemini Apps and Antigravity from your macOS menu bar or desktop.
+
+See weekly and five-hour balances where available. Refresh readings for one service or all four with one click. The app works on its own and can also [exchange readings](#optional-collaboration) with [AI Quota Planner](https://github.com/TomFairMind/quota-aware-dispatch).
 
 <img src="docs/preview-en.png" width="412" alt="Light and dark desktop tiles with fictional weekly and five-hour readings">
 
-## Get started
+## Install on Mac
 
-1. On an Apple Silicon Mac, unzip the preview, move **AI Quota.app** to Applications and open it. The target is macOS 13 or later. The preview bundles its own runtime. It has a local ad-hoc signature and has not been notarized by Apple. macOS may block downloaded builds. You can build locally from source.
-2. Click a circle or the menu bar gauge, then the **gear → Try sample data**. This works without any accounts. Exit the sample to connect a source.
-3. Choose your sources in the gear menu. Click **↻** on the tile or in the menu. Already detected Codex and Antigravity readers are preselected. Opening the app does not trigger a provider request.
+**Apple Silicon only · macOS 13 or later · [v0.1.1 public preview](https://github.com/TomFairMind/ai-quota-mac/releases/tag/v0.1.1)**
 
-Drag the title to move the tile. The pin toggles the tile while keeping the menu available. The display follows your Mac’s appearance, language (English or Chinese) and local time zone.
+Unzip the download, drag **AI Quota.app** to **Applications**, then double-click it there. The app includes its own runtime. When you see the gauge in the menu bar, [try the sample](#try-the-sample).
 
-The **green ring** shows the weekly balance. The **blue water** shows the five-hour balance. The arrow counts down to the next known reset and matches its color. These are provider percentages, not token counts. A dash means unavailable. A confirmed zero stays at 0%. A weekly-only ChatGPT report has no water gauge.
+### If macOS blocks the app
+
+This preview has a local ad hoc signature and has not been notarized by Apple. If macOS cannot verify the developer or check the app for malware, proceed only if you trust the download and are confident it has not been altered.
+
+1. Dismiss the alert and leave **AI Quota** in Applications.
+2. Open **Apple menu → System Settings → Privacy & Security**. Scroll down to **Security**.
+3. Find **AI Quota** and click **Open Anyway**. Authenticate if prompted, then confirm that you want to open the app.
+
+The button appears for about an hour after a blocked launch. If it has expired, try opening the app again and return to Settings. On a managed Mac, ask your administrator if the option is unavailable. macOS normally remembers this choice for this copy.
+
+**Stop if macOS says the app is damaged or will harm your Mac.** See [Apple’s guidance on opening downloaded apps](https://support.apple.com/en-us/102445) and [when Open Anyway is available](https://support.apple.com/guide/mac-help/mh40617/mac).
+
+## Try the sample
+
+1. Click a circle on the desktop tile or the menu bar gauge. Choose **gear → Try sample data**. You can explore the display without signing in.
+2. Choose **Exit sample**, then select services under **Refresh together** in the gear menu. Detected Codex and Antigravity readers are preselected.
+3. Click **↻** on the tile or in the menu to fetch the latest readings. Opening the app does not trigger a provider request.
+
+Drag the title to move the tile. The pin toggles the tile while keeping the menu available. The app follows your Mac’s appearance and time zone. It uses Simplified Chinese when Chinese is your Mac’s preferred language and English otherwise.
+
+The **green ring** shows the weekly balance. The **blue water** shows the five-hour balance. The arrow counts down to the next known reset and matches its color. These percentages come from each service. The app does not count tokens. A dash means unavailable. A confirmed zero stays at 0%. A weekly-only ChatGPT report has no water gauge.
 
 ## Connect only what you use
 
@@ -45,7 +65,7 @@ APP="/Applications/AI Quota.app/Contents/MacOS/AIQuota"
 "$APP" --import < planner-readings.json
 ```
 
-The commands above transfer cached readings. Use `"$APP" --refresh` to explicitly request a new reading from selected providers. The menu reloads local files when opened and the tile checks them about once a minute. There is no scheduled account polling. The widget does not dispatch work, install skills or configure an automation.
+The commands above transfer cached readings. Use `"$APP" --refresh` to explicitly request a new reading from selected providers. The menu reloads local files when opened and the tile checks them about once a minute. There is no scheduled account polling. The app does not dispatch work, install skills or configure an automation.
 
 Use a `{"pools": {...}}` fragment from the planner’s `normalize.py`. Each source needs a single original observation time and timezone-aware timestamps. [Pool names and field mapping](bridge.py) and [offline examples](test_bridge.py) are included. Import validates the packet before saving. Unknown, ambiguous, future, expired or over-15-minute-old readings are rejected. A newer local observation wins. Exports skip invalid windows and return empty pools when nothing qualifies. They leave `pending_pct` and `subscription_only` null. The planner needs independent evidence for pending work and billing before making decisions. A snapshot alone cannot authorize work.
 
