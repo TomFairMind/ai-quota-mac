@@ -99,6 +99,8 @@ def reset(row, now):
 def age(d, now):
     if not d:
         return L("暂无读数", "No reading")
+    if d.get("undated"):
+        return L("采样时间未知", "Sample time unknown")
     mins = int(max(now - d["asof"], 0) // 60)
     if mins < 1:
         return L("刚刚", "Just now")
@@ -416,7 +418,7 @@ def draw(data, dark, detail=False, notice="", now=None, feedback="", demo=False)
                 val = reset(row, now)
             text(val, right, y, 11.7, 0, sub if state == "fresh" else low, "right", True)
     fill((19, 383, W - 38, 0.6), 0, hair)
-    stamps = [d["asof"] for d in data[:4] if d]
+    stamps = [d["asof"] for d in data[:4] if d and not d.get("undated")]
     msg = (
         L("最近更新 ", "Last updated ")
         + dt.datetime.fromtimestamp(max(stamps), ZONE).strftime("%H:%M")

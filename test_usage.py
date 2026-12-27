@@ -66,6 +66,52 @@ class UsageTests(TestCase):
         with patch.object(usage, "ZONE", ZoneInfo("UTC")):
             self.assertEqual([v[0] for v in usage.extract(panel)], [25, 63])
 
+    def test_stamped_sync_reads_in_sample_order(self):
+        with patch.object(usage, "ZONE", ZoneInfo("UTC")):
+            def row(t, left):
+                return f"codex@{t}=-,{left}@01011200"
+
+            self.assertTrue(usage.ingest(row(STAMP - 1.75, 58)))
+            self.assertTrue(usage.ingest(row(STAMP - 1.25, 73)))
+            self.assertFalse(usage.ingest(row(STAMP - 1.5, 12)))
+            self.assertFalse(usage.ingest(row(STAMP - 1.25, 0)))
+            self.assertFalse(usage.ingest("codex=-,16@01011200"))
+            self.assertEqual(usage.read("codex")["asof"], STAMP - 1.25)
+            self.assertEqual(usage.read("codex")["week"][0], 73)
+            for t in (STAMP + 1, STAMP - 901, 'nan', STAMP * 1000):
+                with self.assertRaises(ValueError):
+                    usage.ingest(row(t, 0))
+
+    def test_refresh_in_flight_does_not_replace_a_newer_reading(self):
+        for name in ("codex", "claude", "fable", "gemini", "agy"):
+            week = [54, STAMP + 86400]
+            self.assertTrue(usage.save(name, None, week, when=STAMP - 1))
+            self.assertFalse(usage.save(name, None, [12, STAMP + 86400], started=STAMP - 3))
+            self.assertEqual(usage.read(name)["week"], week)
+            self.assertTrue(usage.save(name, None, [75, STAMP + 86400], started=STAMP - 0.5))
+
+    def test_undated_input_is_never_exported_as_a_fresh_observation(self):
+        with patch.object(usage, "ZONE", ZoneInfo("UTC")):
+            usage.ingest("codex=-,55@01011200")
+            self.assertEqual(usage.export_snapshot(), {"pools": {}})
+            self.assertTrue(usage.read("codex")["undated"])
+            self.assertEqual(usage.shown(usage.read("codex"), "week", STAMP), (55, "stale"))
+            self.assertTrue(usage.ingest(f"codex@{STAMP-1}=-,60@01011200"))
+            self.assertEqual(usage.read("codex")["asof"], STAMP-1)
+            self.assertNotIn("undated", usage.read("codex"))
+
+    def test_source_expires_between_validation_and_write(self):
+        def window(reset):
+            return dict(kind="weekly", remaining_pct=23, observed_at=NOW.isoformat(),
+                        reset_at=datetime.fromtimestamp(reset, NOW.tzinfo).isoformat())
+
+        packet = {"pools": {"codex-weekly": window(STAMP + 1),
+                             "agy-weekly": window(STAMP + 7200)}}
+        with patch.object(usage.time, "time", side_effect=[STAMP] + [STAMP + 2] * 20):
+            self.assertEqual(usage.accept_snapshot(packet), 1)
+            self.assertEqual(usage.read("codex"), {})
+            self.assertEqual(usage.read("agy")["week"][0], 23)
+
     def test_import_preserves_observation_time_and_newer_reading(self):
         row = dict(
             kind="weekly",

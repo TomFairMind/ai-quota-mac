@@ -1,6 +1,6 @@
 # AI 余量 · Mac 桌面与菜单栏
 
-[**下载 Apple 芯片版**](https://github.com/TomFairMind/ai-quota-mac/releases/download/v0.1.1/AI-Quota-macOS-arm64-preview.zip) · [首次打开被拦截](#首次打开被拦截) · [源码构建](README.md#build-from-source) · [English](README.md)
+[**下载 Apple 芯片版**](https://github.com/TomFairMind/ai-quota-mac/releases/download/v0.1.2/AI-Quota-macOS-arm64-preview.zip) · [首次打开被拦截](#首次打开被拦截) · [源码构建](README.md#build-from-source) · [English](README.md)
 
 在 Mac 菜单栏或桌面查看 ChatGPT（Codex）、Claude Code、Gemini 应用和 Antigravity 的订阅余量与重置倒计时。
 
@@ -10,7 +10,7 @@
 
 ## 安装到 Mac
 
-**仅支持 Apple 芯片 · macOS 13 或更高版本 · [v0.1.1 公开预览版](https://github.com/TomFairMind/ai-quota-mac/releases/tag/v0.1.1)**
+**仅支持 Apple 芯片 · macOS 13 或更高版本 · [v0.1.2 公开预览版](https://github.com/TomFairMind/ai-quota-mac/releases/tag/v0.1.2)**
 
 解压下载的 ZIP，将 **AI Quota.app** 拖到「应用程序」，再从那里双击打开。应用自带运行环境。看到菜单栏的仪表图标后，就可以[查看示例](#查看示例)。
 
@@ -68,6 +68,18 @@ APP="/Applications/AI Quota.app/Contents/MacOS/AIQuota"
 使用协作工具 `normalize.py` 生成的 `pools` 文件。导入保留原采集时间，拒绝过期、时间含糊和超过 15 分钟的文件内容，已有更新读数时不覆盖。导出只包含 15 分钟内且尚未重置的有效窗口。没有有效数据时返回空集合。待完成任务占比和是否仅消耗订阅额度均留空，由协作端另行确认。[字段映射](bridge.py) · [离线示例](test_bridge.py)
 
 导入导出不会查账号。菜单打开时重新读取本机数据，卡片约每分钟重读一次。需要主动查额时用刷新按钮或 `"$APP" --refresh`。应用不自动派单、不安装协作工具，也不新增定时任务。
+
+### 保留原始采样时间
+
+每个服务在实际读到数据时记录自己的 `observed_at`，重试时沿用原值。采样时间未知就跳过，不能用写入时间代替。超过 15 分钟的读数不会导入。手动刷新还在等待时，如果同一服务已有更新读数，迟到的回执不会覆盖它。相同重置点下，较新的合法回升可以正常显示。
+
+推荐使用上述带时区的 JSON。已有脚本也可用 `端名@采样秒=短窗,周窗`。采样时间用 Unix 秒，最多六位小数。缺窗写 `-`，其余用 `剩余百分数@月日时分秒`，重置时间按本机时区填写。下面示例的变量必须来自同一次 Codex 采样。
+
+```sh
+"$APP" "codex@${sample_seconds}=-,${weekly_left}@${weekly_reset}"
+```
+
+旧格式没有采样时间，只能在该服务没有读数时临时显示。应用会标注「采样时间未知」，导出时跳过它。无时间读数在刷新途中到达时，再刷新一次即可用新采样替换。
 
 ## 数据与构建
 

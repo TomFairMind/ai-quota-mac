@@ -1,6 +1,6 @@
 # AI Quota for Mac
 
-[**Download for Apple Silicon**](https://github.com/TomFairMind/ai-quota-mac/releases/download/v0.1.1/AI-Quota-macOS-arm64-preview.zip) · [First launch help](#if-macos-blocks-the-app) · [Build from source](#build-from-source) · [简体中文](README.zh-CN.md)
+[**Download for Apple Silicon**](https://github.com/TomFairMind/ai-quota-mac/releases/download/v0.1.2/AI-Quota-macOS-arm64-preview.zip) · [First launch help](#if-macos-blocks-the-app) · [Build from source](#build-from-source) · [简体中文](README.zh-CN.md)
 
 Check remaining subscription quotas and reset times for ChatGPT (Codex), Claude Code, Gemini Apps and Antigravity from your macOS menu bar or desktop.
 
@@ -10,7 +10,7 @@ See weekly and five-hour balances where available. Refresh readings for one serv
 
 ## Install on Mac
 
-**Apple Silicon only · macOS 13 or later · [v0.1.1 public preview](https://github.com/TomFairMind/ai-quota-mac/releases/tag/v0.1.1)**
+**Apple Silicon only · macOS 13 or later · [v0.1.2 public preview](https://github.com/TomFairMind/ai-quota-mac/releases/tag/v0.1.2)**
 
 Unzip the download, drag **AI Quota.app** to **Applications**, then double-click it there. The app includes its own runtime. When you see the gauge in the menu bar, [try the sample](#try-the-sample).
 
@@ -68,6 +68,18 @@ APP="/Applications/AI Quota.app/Contents/MacOS/AIQuota"
 The commands above transfer cached readings. Use `"$APP" --refresh` to explicitly request a new reading from selected providers. The menu reloads local files when opened and the tile checks them about once a minute. There is no scheduled account polling. The app does not dispatch work, install skills or configure an automation.
 
 Use a `{"pools": {...}}` fragment from the planner’s `normalize.py`. Each source needs a single original observation time and timezone-aware timestamps. [Pool names and field mapping](bridge.py) and [offline examples](test_bridge.py) are included. Import validates the packet before saving. Unknown, ambiguous, future, expired or over-15-minute-old readings are rejected. A newer local observation wins. Exports skip invalid windows and return empty pools when nothing qualifies. They leave `pending_pct` and `subscription_only` null. The planner needs independent evidence for pending work and billing before making decisions. A snapshot alone cannot authorize work.
+
+### Keep the original sample time
+
+If you sync readings from another tool, record each source’s `observed_at` when you actually read it. Preserve that time across retries. Skip a source if you don't know when it was sampled. Fifteen minutes is the maximum import age. A late reply to a manual refresh leaves a newer reading in place, even if the reply still contains a valid weekly balance. A later sample can legitimately show a higher balance.
+
+The recommended JSON import above includes the time zone. For scripts using the compact command line, pass `source@unix_seconds=short,week`. Use Unix seconds with up to six fractional digits, `-` for a missing window, and `percent@MMDDhhmmss` for a balance and local reset time. The following Bash example expects variables captured from one Codex observation. Never replace a missing sample time with the time of import.
+
+```sh
+"$APP" "codex@${sample_seconds}=-,${weekly_left}@${weekly_reset}"
+```
+
+A legacy entry without a sample time can only fill an empty source. The app marks its time unknown and excludes it from exports. If an undated reading arrives during a refresh, refresh again to replace it with a dated reading.
 
 ## Privacy and removal
 

@@ -12,6 +12,8 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+from fcntl import flock, LOCK_EX
+from os import open as open_dir, close as close_dir, O_RDONLY
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -137,29 +139,51 @@ def read(name):
         return {}
 
 
-def save(name, short, week, when=None, request=None):
+def save(name, short, week, when=None, request=None, *, started=None, undated=False):
+    """Order readings by observation time, with a separate request-start guard."""
     if name not in NAMES:
         raise ValueError("source")
-    when = int(time.time()) if when is None else when
-    if not 0 < when <= time.time() + 60:
-        raise ValueError("time")
+    # Capture the local read before waiting for another writer. An import
+    # supplies its own observation time and never inherits the arrival time.
+    observed = time.time() if when is None else when
     if short is None and week is None:
         raise ValueError("missing")
-    for row, seconds in [(short, 6 * 3600), (week, 8 * 86400)]:
-        if row is not None and not (
-            len(row) == 2 and valid(row[0]) and when < row[1] <= when + seconds
-        ):
-            raise ValueError("bad limits")
     DATA.mkdir(exist_ok=True, parents=True, mode=0o700)
-    if read(name).get("asof", 0) > when:
-        return False
-    with tempfile.NamedTemporaryFile(mode="w", dir=DATA, delete=False) as f:
-        record = dict(asof=when, short=short, week=week)
+    # The refresh worker and an import can run in separate processes.
+    # Lock the stable directory, not the file that os.replace swaps out.
+    directory = open_dir(DATA, O_RDONLY)
+    try:
+        flock(directory, LOCK_EX)
+        now = time.time()
+        if not valid(observed, now) or observed <= 0 or now - observed > 900:
+            raise ValueError("expired or future sample")
+        if started is not None and not (0 < started <= observed):
+            raise ValueError("request time")
+        for row, seconds in ((short, 6 * 3600), (week, 8 * 86400)):
+            if row is not None and not (
+                len(row) == 2 and valid(row[0]) and now < row[1] <= observed + seconds
+            ):
+                raise ValueError("bad limits")
+        latest = read(name)
+        if latest:
+            # Legacy arrivals can block in-flight work, but cannot establish
+            # a sample time against an explicitly dated import.
+            if undated or (started is not None and latest["asof"] >= started):
+                return False
+            if not latest.get("undated") and latest["asof"] >= observed:
+                return False
+        record = dict(asof=observed, short=short, week=week)
+        if undated:
+            # Compatibility only for the very first reading. Its age is unknown.
+            record["undated"] = True
         if request:
             record["request"] = request
-        json.dump(record, f, allow_nan=False)
-    os.replace(f.name, DATA / (name + ".json"))
-    return True
+        with tempfile.NamedTemporaryFile(mode="w", dir=DATA, delete=False) as f:
+            json.dump(record, f, allow_nan=False)
+        os.replace(f.name, DATA / (name + ".json"))
+        return True
+    finally:
+        close_dir(directory)
 
 
 def shown(data, field, now):
@@ -170,31 +194,36 @@ def shown(data, field, now):
         return None, "expired"
     if now - data["asof"] >= 10800:
         return None, "old"
+    if data.get("undated"):
+        return r[0], "stale"
     return r[0], ("stale" if now - data["asof"] > 900 else "fresh")
 
 
 def ingest(arg):
-    # NAME=SHORT,WEEK. An observation may be absent. Use a new timestamp only upon reading.
-    name, values = arg.split("=")
+    # SOURCE@sample_unix_seconds=SHORT,WEEK. Each endpoint has its own timestamp.
+    source, values = arg.split("=")
+    name, sep, stamp = source.partition("@")
+    if sep and not re.fullmatch(r"[0-9]{10}(?:[.][0-9]{1,6})?", stamp):
+        raise ValueError("expected Unix seconds")
+    observed = float(stamp) if sep else time.time()
+    local = dt.datetime.fromtimestamp(observed, ZONE)
 
-    def decode(v):
-        if v == "-":
+    def decode(value):
+        if value == "-":
             return None
-        pct, stamp = v.split("@")
-        if not re.fullmatch(r"\d{8}(?:\d{2})?", stamp):
-            raise ValueError("MMDDhhmm")
-        if len(stamp) == 8:
-            stamp += "00"
-        now = dt.datetime.now(ZONE)
-        y = now.year + int(stamp[:2] == "01" and now.month == 12)
-        end = dt.datetime.strptime(str(y) + stamp, "%Y%m%d%H%M%S").replace(tzinfo=ZONE)
-        return [float(pct), int(end.timestamp())]
+        pct, reset = value.split("@")
+        if not re.fullmatch(r"[0-9]{8}(?:[0-9]{2})?", reset):
+            raise ValueError("MMDDhhmm[ss]")
+        year = local.year + int(reset.startswith("01") and local.month == 12)
+        end = dt.datetime.strptime(str(year) + reset.ljust(10, "0"), "%Y%m%d%H%M%S")
+        return [float(pct), int(end.replace(tzinfo=ZONE).timestamp())]
 
     a, b = values.split(",")
-    save(name, decode(a), decode(b))
+    return save(name, decode(a), decode(b), when=observed, undated=not sep)
 
 
-def official(source, data):
+def official(source, data, *, started=None):
+    observed = time.time()
     # Read only the labelled windows, never infer their order or store raw results.
     points = {}
     if source == "codex":
@@ -228,7 +257,8 @@ def official(source, data):
             if not valid(stamp, 253402300799):
                 raise ValueError("time")
             points[k] = [round(100 * left, 8), int(stamp)]
-    save(source, points.get("5h"), points.get("weekly"))
+    if not save(source, points.get("5h"), points.get("weekly"), when=observed, started=started):
+        raise ValueError("superseded")
 
 
 def gemini_points(record, now):
@@ -299,6 +329,7 @@ def codex():
                 params={"clientInfo": {"name": "ai_quota_desktop", "version": "1.0"}},
             )
         )
+        started = None
         until = time.monotonic() + 12
         buf = b""
         while time.monotonic() < until:
@@ -313,9 +344,10 @@ def codex():
                 msg = json.loads(line)
                 if msg.get("id") == 0 and "result" in msg:
                     send(dict(method="initialized", params={}))
+                    started = time.time()
                     send(dict(id=1, method="account/rateLimits/read", params={}))
-                if msg.get("id") == 1:
-                    official("codex", msg["result"])
+                if msg.get("id") == 1 and started is not None:
+                    official("codex", msg["result"], started=started)
                     return
         raise TimeoutError()
     finally:
@@ -325,6 +357,7 @@ def codex():
 
 
 def agy():
+    started = time.time()
     out = sp.run(
         [find_tool("agy"), "usage", "--json"],
         capture_output=True,
@@ -333,7 +366,7 @@ def agy():
         env=ENV,
         timeout=16,
     )
-    official("agy", json.loads(out.stdout))
+    official("agy", json.loads(out.stdout), started=started)
 
 
 def clean(text):
@@ -454,6 +487,7 @@ def claude():
                     )
                 )
             ):
+                started = time.time()
                 os.write(a, b"/usage\r")
                 sent = True
                 buf = b""
@@ -464,9 +498,12 @@ def claude():
                     if loaded is None:
                         loaded = time.monotonic()
                     if time.monotonic() - loaded > 0.95:
-                        save("claude", got[0], got[1])
+                        observed = time.time()
+                        saved = save("claude", got[0], got[1], when=observed, started=started)
                         if len(got) > 2:
-                            save("fable", None, got[2])
+                            save("fable", None, got[2], when=observed, started=started)
+                        if not saved:
+                            raise ValueError("superseded")
                         return
         raise TimeoutError("not ready")
     finally:
@@ -513,8 +550,9 @@ def chrome_reply():
             raise ValueError("expired")
         now = dt.datetime.now(ZONE)
         short, week = gemini_points(message["result"], now)
-        save("gemini", short, week, int(now.timestamp()), request=req)
-        ok = read("gemini").get("request") == req
+        saved = save("gemini", short, week, when=now.timestamp(),
+                     request=req, started=int(req) / 1000)
+        ok = saved and read("gemini").get("request") == req
     except (AttributeError, TypeError, ValueError, KeyError, OverflowError, OSError, struct.error):
         pass
     receipt = json.dumps({"ok": ok}).encode()
@@ -523,12 +561,20 @@ def chrome_reply():
 
 
 def export_snapshot():
-    return export_pools({name: read(name) for name in NAMES}, time.time())
+    records = {name: read(name) for name in NAMES}
+    return export_pools({n: r for n, r in records.items() if not r.get("undated")}, time.time())
 
 
 def accept_snapshot(packet):
     records = import_pools(packet, time.time())
-    return sum(save(n, r["short"], r["week"], when=r["asof"]) for n, r in records.items())
+    count = 0
+    for name, record in records.items():
+        try:
+            count += save(name, record["short"], record["week"], when=record["asof"])
+        except ValueError:
+            # A previously valid source may have expired while waiting to write.
+            continue
+    return count
 
 
 def cli(args):
@@ -562,7 +608,8 @@ def cli(args):
             if item in NAMES[:4]:
                 globals()[item]()
             elif "=" in item:
-                ingest(item)
+                if not ingest(item):
+                    failed = True
             else:
                 raise ValueError("unknown source")
         except Exception as ex:
