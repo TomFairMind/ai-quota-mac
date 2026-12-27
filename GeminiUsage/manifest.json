@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "AI Quota · Gemini",
+  "description": "When you refresh AI Quota, send both usage percentages and reset times from Gemini’s usage page to this Mac.",
+  "version": "1.0.0",
+  "permissions": [
+    "nativeMessaging"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://gemini.google.com/usage"
+      ],
+      "js": [
+        "values.js",
+        "read.js"
+      ],
+      "run_at": "document_start"
+    }
+  ],
+  "background": {
+    "service_worker": "return.js"
+  },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAsklCTI7lOcl1t63LOHNWDM/+lcyX8tzJImc04QNtK7MLQ07z2FxRx2xiWG+cVQ6SAADKZta1ekayBAbjUs9Kc8a9iGCFp/WEeQY3f4OpMQ7RGESiCLqc6gPM/L2VgVEtayq/lQcMvVqYEuovyo/iB2yY/nA3AlQuwQLhS8CRfv3FHuPb139dPBHGgocnNwCBcCn6lhaSqUi3zsXG34dR7rWr+cuEqqPLTyDGzqwUxLt9qYaj7+xOWUR7T/2jgXCwAZty+ynP8YG9sRfpQ3em+zS4wF050zeoucp/CgJYTM+Ah8KSXa5fEe2+s/QH7/69vrGaHNivTcVHFldMCL7OLwIDAQAB",
+  "minimum_chrome_version": "106"
+}
