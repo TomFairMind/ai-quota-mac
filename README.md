@@ -4,11 +4,13 @@
 
 Check remaining subscription quotas and reset times for ChatGPT (Codex), Claude Code, Gemini Apps and Antigravity from your macOS menu bar or desktop.
 
-See weekly and five-hour balances where available. Refresh readings for one service or all four with one click. The app works on its own and can also [exchange readings](#optional-collaboration) with [AI Quota Planner](https://github.com/TomFairMind/quota-aware-dispatch).
+See weekly and five-hour balances where available. Refresh readings for one service or all four with one click. The app works on its own and can also [exchange readings](#optional-collaboration) with [AwakeMesh’s quota planner](https://github.com/TomFairMind/quota-aware-dispatch).
 
 <img src="docs/preview-en.png" width="412" alt="Light and dark desktop tiles with fictional weekly and five-hour readings">
 
 ## Install on Mac
+
+**Only want the widget?** Use the standalone download above. No AwakeMesh installation is required. To install the three planning, review and handoff skills as well, follow [AwakeMesh setup](https://github.com/TomFairMind/quota-aware-dispatch#ai-quota-for-mac) and opt in to AI Quota. Existing copies are left in place.
 
 **Apple Silicon only · macOS 13 or later · [v0.1.2 public preview](https://github.com/TomFairMind/ai-quota-mac/releases/tag/v0.1.2)**
 
@@ -60,7 +62,8 @@ Some Chrome versions turn off unpacked extensions when Developer mode is disable
 Use **gear → Import readings** or **Export fresh readings** to exchange local JSON files with the planner. An existing workflow can use the same interface in a terminal.
 
 ```sh
-APP="/Applications/AI Quota.app/Contents/MacOS/AIQuota"
+APP="$HOME/Applications/AI Quota.app/Contents/MacOS/AIQuota"
+[ -x "$APP" ] || APP="/Applications/AI Quota.app/Contents/MacOS/AIQuota"
 "$APP" --export > ai-quota.json
 "$APP" --import < planner-readings.json
 ```

@@ -4,11 +4,13 @@
 
 在 Mac 菜单栏或桌面查看 ChatGPT（Codex）、Claude Code、Gemini 应用和 Antigravity 的订阅余量与重置倒计时。
 
-各服务提供哪些额度，就显示对应的每周或 5 小时余量。可以只选一家，也可以一键刷新四家的读数。应用可独立使用，也可与 [AI Quota Planner](https://github.com/TomFairMind/quota-aware-dispatch) 交换本地读数。
+各服务提供哪些额度，就显示对应的每周或 5 小时余量。可以只选一家，也可以一键刷新四家的读数。应用可独立使用，也可与 [AwakeMesh 的额度规划工具](https://github.com/TomFairMind/quota-aware-dispatch/blob/main/README.zh-CN.md) 交换本地读数。
 
 <img src="docs/preview-zh.png" width="412" alt="浅色和深色桌面卡片，图中读数均为示例">
 
 ## 安装到 Mac
+
+**只想看余量？** 点上方下载链接即可独立安装，无需 AwakeMesh。想一起安装任务分配、独立复核和交接这三个技能，也可以从 [AwakeMesh 安装页](https://github.com/TomFairMind/quota-aware-dispatch/blob/main/README.zh-CN.md#ai-quota-for-mac) 选装小组件。已有应用会原样保留。
 
 **仅支持 Apple 芯片 · macOS 13 或更高版本 · [v0.1.2 公开预览版](https://github.com/TomFairMind/ai-quota-mac/releases/tag/v0.1.2)**
 
@@ -60,7 +62,8 @@
 在 **齿轮 → 导入余量 / 导出最新余量** 交换本地 JSON。已有脚本也可使用以下命令，按需选其中一条。
 
 ```sh
-APP="/Applications/AI Quota.app/Contents/MacOS/AIQuota"
+APP="$HOME/Applications/AI Quota.app/Contents/MacOS/AIQuota"
+[ -x "$APP" ] || APP="/Applications/AI Quota.app/Contents/MacOS/AIQuota"
 "$APP" --export > ai-quota.json
 "$APP" --import < planner-readings.json
 ```
